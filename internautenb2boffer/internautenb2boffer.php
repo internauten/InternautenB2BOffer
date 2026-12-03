@@ -20,6 +20,7 @@ class Internautenb2boffer extends PaymentModule
     public const OFFER_STATE_ORDERABLE = 'orderable';
     public const OFFER_STATE_EXPIRED = 'expired';
     public const OS_OFFER_ORDERED_CONFIG_KEY = 'INTERNAUTENB2BOFFER_OS_OFFER_ORDERED';
+    public const RESELLER_GROUP_CONFIG_KEY = 'INTERNAUTENB2BOFFER_RESELLER_GROUP';
     public const CHECKOUT_TABLE = 'internautenb2boffer_checkout';
     private const DEBUG_LOG_PREFIX = '[internautenb2boffer] ';
     private const PREVIEW_TEMPLATES = ['offer_request', 'offer_accepted', 'offer_rejected', 'offer_ordered'];
@@ -30,7 +31,7 @@ class Internautenb2boffer extends PaymentModule
     {
         $this->name = 'internautenb2boffer';
         $this->tab = 'payments_gateways';
-        $this->version = '3.0.0';
+        $this->version = '3.1.0';
         $this->author = 'die.internauten.ch';
         $this->controllers = ['validation', 'reorder'];
         $this->is_eu_compatible = 1;
@@ -60,6 +61,7 @@ class Internautenb2boffer extends PaymentModule
             && Configuration::updateValue(self::DEBUG_CONFIG_KEY, 0)
             && Configuration::updateValue(self::MODULE_MAIL_TPL_CONFIG_KEY, 1)
             && Configuration::updateValue(self::OFFER_VALIDITY_DAYS_CONFIG_KEY, self::OFFER_VALIDITY_DAYS_DEFAULT)
+            && Configuration::updateValue(self::RESELLER_GROUP_CONFIG_KEY, 0)
             && $this->installCheckoutTable()
             && $this->installOrderStates();
     }
@@ -69,6 +71,7 @@ class Internautenb2boffer extends PaymentModule
         Configuration::deleteByName(self::DEBUG_CONFIG_KEY);
         Configuration::deleteByName(self::MODULE_MAIL_TPL_CONFIG_KEY);
         Configuration::deleteByName(self::OFFER_VALIDITY_DAYS_CONFIG_KEY);
+        Configuration::deleteByName(self::RESELLER_GROUP_CONFIG_KEY);
         Db::getInstance()->execute('DROP TABLE IF EXISTS `' . _DB_PREFIX_ . self::CHECKOUT_TABLE . '`');
 
         return $this->keepOrderStates()
@@ -105,6 +108,7 @@ class Internautenb2boffer extends PaymentModule
                 $useModuleTpl = (int) Tools::getValue(self::MODULE_MAIL_TPL_CONFIG_KEY, 1);
                 Configuration::updateValue(self::MODULE_MAIL_TPL_CONFIG_KEY, $useModuleTpl);
                 Configuration::updateValue(self::OFFER_VALIDITY_DAYS_CONFIG_KEY, (int) $validityDays);
+                Configuration::updateValue(self::RESELLER_GROUP_CONFIG_KEY, (int) Tools::getValue(self::RESELLER_GROUP_CONFIG_KEY, 0));
                 $output .= $this->displayConfirmation($this->l('Settings updated.'));
             }
         }
@@ -138,6 +142,11 @@ class Internautenb2boffer extends PaymentModule
             return;
         }
 
+        if (!$this->isOfferAvailableForCart($cart)) {
+            $this->debugLog('hookPaymentOptions:all_products_have_reseller_price cart=' . (int) $cart->id);
+            return;
+        }
+
         $option = new PaymentOption();
         $option->setModuleName($this->name)
             ->setCallToActionText($this->l('Get Offer'))
@@ -147,6 +156,64 @@ class Internautenb2boffer extends PaymentModule
         $this->debugLog('hookPaymentOptions:ready cart=' . (int) $cart->id);
 
         return [$option];
+    }
+
+    // An offer is only needed if at least one product has no reseller price. Without a reseller group it is always available.
+    public function isOfferAvailableForCart(Cart $cart): bool
+    {
+        $groupId = (int) Configuration::get(self::RESELLER_GROUP_CONFIG_KEY);
+        if ($groupId <= 0) {
+            return true;
+        }
+
+        $products = $cart->getProducts();
+        $productQuantities = [];
+        foreach ($products as $product) {
+            $productId = (int) $product['id_product'];
+            $productQuantities[$productId] = ($productQuantities[$productId] ?? 0) + (int) $product['cart_quantity'];
+        }
+
+        $quantityPerCombination = (bool) Configuration::get('PS_QTY_DISCOUNT_ON_COMBINATION');
+        foreach ($products as $product) {
+            $quantity = $quantityPerCombination
+                ? (int) $product['cart_quantity']
+                : $productQuantities[(int) $product['id_product']];
+            if (!$this->hasGroupSpecificPrice($cart, $product, $groupId, $quantity)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Queried directly because the core lookup also returns prices that apply to all groups.
+    private function hasGroupSpecificPrice(Cart $cart, array $product, int $groupId, int $quantity): bool
+    {
+        $address = new Address((int) $cart->{Configuration::get('PS_TAX_ADDRESS_TYPE')});
+        $countryId = (int) ($address->id_country ?: Configuration::get('PS_COUNTRY_DEFAULT'));
+        $now = pSQL(date('Y-m-d H:i:s'));
+
+        return (bool) Db::getInstance()->getValue(
+            'SELECT `id_specific_price` FROM `' . _DB_PREFIX_ . 'specific_price`'
+            . ' WHERE `id_group` = ' . $groupId
+            . ' AND `id_product` IN (0, ' . (int) $product['id_product'] . ')'
+            . ' AND `id_product_attribute` IN (0, ' . (int) $product['id_product_attribute'] . ')'
+            . ' AND `id_customer` = 0 AND `id_cart` = 0'
+            . ' AND `id_shop` IN (0, ' . (int) $cart->id_shop . ')'
+            . ' AND `id_shop_group` IN (0, ' . (int) $cart->id_shop_group . ')'
+            . ' AND `id_currency` IN (0, ' . (int) $cart->id_currency . ')'
+            . ' AND `id_country` IN (0, ' . $countryId . ')'
+            . ' AND `from_quantity` <= ' . max(1, $quantity)
+            . ' AND (`from` = \'0000-00-00 00:00:00\' OR `from` <= \'' . $now . '\')'
+            . ' AND (`to` = \'0000-00-00 00:00:00\' OR `to` >= \'' . $now . '\')'
+        );
+    }
+
+    private function getResellerGroupOptions(): array
+    {
+        $none = [['id_group' => 0, 'name' => $this->l('None (offer always available)')]];
+
+        return array_merge($none, Group::getGroups((int) $this->context->language->id));
     }
 
     public function hookPaymentReturn($params)
@@ -649,6 +716,17 @@ class Internautenb2boffer extends PaymentModule
                         'class' => 'fixed-width-sm',
                     ],
                     [
+                        'type' => 'select',
+                        'label' => $this->l('Reseller group'),
+                        'name' => self::RESELLER_GROUP_CONFIG_KEY,
+                        'desc' => $this->l('The offer payment method is only available if at least one product in the cart has no specific price for this group.'),
+                        'options' => [
+                            'query' => $this->getResellerGroupOptions(),
+                            'id' => 'id_group',
+                            'name' => 'name',
+                        ],
+                    ],
+                    [
                         'type' => 'switch',
                         'label' => $this->l('Use module email templates'),
                         'name' => self::MODULE_MAIL_TPL_CONFIG_KEY,
@@ -708,6 +786,7 @@ class Internautenb2boffer extends PaymentModule
         $helper->fields_value[self::MODULE_MAIL_TPL_CONFIG_KEY] = (int) Configuration::get(self::MODULE_MAIL_TPL_CONFIG_KEY);
         $helper->fields_value[self::DEBUG_CONFIG_KEY] = (int) Configuration::get(self::DEBUG_CONFIG_KEY);
         $helper->fields_value[self::OFFER_VALIDITY_DAYS_CONFIG_KEY] = (int) Configuration::get(self::OFFER_VALIDITY_DAYS_CONFIG_KEY);
+        $helper->fields_value[self::RESELLER_GROUP_CONFIG_KEY] = (int) Configuration::get(self::RESELLER_GROUP_CONFIG_KEY);
 
         return $helper->generateForm([$fieldsForm]);
     }

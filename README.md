@@ -25,6 +25,7 @@ Payment module that adds a "Get Offer" payment method. Customers place the order
 - Cancels rejected offers automatically so their reserved stock is released.
 - Back office settings for the email template source and debug logging.
 - Back office email preview: render any module email with the data of an existing order without sending it.
+- Can limit the payment method to carts with at least one product without a reseller price (setting "Reseller group", see the [module README](internautenb2boffer/README.md#reseller-group)).
 
 See the [module README](internautenb2boffer/README.md) for usage, configuration, and email template details.
 
@@ -123,4 +124,4 @@ Use a dry-run to preview the tag command without creating or pushing anything:
 
 This project is licensed under the MIT License. See details [`LICENSE`](LICENSE).
 
-Copyright (c) 2026 die.internauten.ch GmbH
+Copyright (c) 2026 die.internauten.ch GmbH

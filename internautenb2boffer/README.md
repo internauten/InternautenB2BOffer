@@ -12,6 +12,7 @@ Payment module that adds a "Get Offer" payment method. Customers place the order
 
 - Adds a checkout payment method: Get Offer.
 - Creates a pending order in "Awaiting Get Offer" state.
+- Can limit the payment method to carts with at least one product without a reseller price (see [Reseller group](#reseller-group)).
 - Adds extra order states for your workflow: "Offer accepted" and "Offer rejected" (plus "Offer ordered", only used by orders placed with version 2.0.x).
 - Custom order confirmation message for this payment method.
 - Replaces the standard order confirmation email (`order_conf`) with an "Offer request" email for orders placed with this payment method.
@@ -84,6 +85,15 @@ Back Office: Modules -> Module Manager -> Get Offer -> Configure.
 | Use module email templates | `INTERNAUTENB2BOFFER_MODULE_MAIL_TPL` | Module | Controls where the `offer_request` template is loaded from. See [Email templates](#email-templates). |
 | Offer validity (days) | `INTERNAUTENB2BOFFER_OFFER_VALIDITY_DAYS` | 30 | Days after acceptance during which an accepted offer can be ordered. 0 = no limit. See [Place accepted offer](#place-accepted-offer). |
 | Enable debug logs | `INTERNAUTENB2BOFFER_DEBUG_LOGS` | Disabled | Writes module debug traces to the back office logs. |
+
+### Reseller group
+
+Select the customer group whose specific prices are your reseller prices. Get Offer is then only available if at least one product in the cart has no such price. With "None" (default) it is always available.
+
+- Counted: specific prices assigned explicitly to this group (including those from catalog price rules) that match product or combination, shop, currency, country, date range, and minimum quantity.
+- Not counted: prices for all groups, for single customers or carts, and group or category percentage discounts.
+
+If every product has a reseller price, the customer needs another active payment method.
 
 ### Email preview
 

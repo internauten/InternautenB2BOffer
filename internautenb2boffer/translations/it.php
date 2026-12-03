@@ -1,5 +1,9 @@
 <?php
 
+// Module translations (it).
+// Copyright (c) 2026 die.internauten.ch GmbH
+// License: MIT
+
 global $_MODULE;
 $_MODULE = [];
 
@@ -56,3 +60,6 @@ $_MODULE['<{internautenb2boffer}prestashop>internautenb2boffer_5dff2e1deead2b063
 $_MODULE['<{internautenb2boffer}prestashop>order_detail_place_order_46e263bffe7d3bf4b11976457f29b647'] = 'Non è stato possibile ordinare l\'offerta. Contatta l\'assistenza.';
 $_MODULE['<{internautenb2boffer}prestashop>order_detail_place_order_d6ba932ac3e13d7369ad082f3ffd1a2c'] = 'Questa offerta è stata ordinata.';
 $_MODULE['<{internautenb2boffer}prestashop>order_detail_place_order_cb8fe83175bea4ba19d633b1dc6ea656'] = 'Visualizza l\'ordine';
+$_MODULE['<{internautenb2boffer}prestashop>internautenb2boffer_75cd357d6f2f15014303d95aa6d61e5a'] = 'Gruppo rivenditori';
+$_MODULE['<{internautenb2boffer}prestashop>internautenb2boffer_3064d9c1f377f007c5aee0a7c2e08452'] = 'Il metodo di pagamento tramite offerta è disponibile solo se almeno un prodotto nel carrello non ha un prezzo specifico per questo gruppo.';
+$_MODULE['<{internautenb2boffer}prestashop>internautenb2boffer_68c49c5fdbb6675bb28e66ee0117dac7'] = 'Nessuno (offerta sempre disponibile)';
