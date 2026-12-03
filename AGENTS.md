@@ -7,8 +7,7 @@ License: MIT
 # Agent Instructions for InternautenB2BOffer
 
 This file contains the instructions for AI coding agents in this repository.
-`CLAUDE.md` imports this file. `.github/copilot-instructions.md` contains an identical copy of the rules below.
-When changing any rule, update both files in the same commit.
+`CLAUDE.md` imports this file. `.github/copilot-instructions.md` only refers to this file, so change rules here.
 
 ## Project context
 
@@ -59,8 +58,6 @@ Every new or modified file must include a brief file header describing its purpo
 - Every directory inside the module must contain the standard PrestaShop `index.php` guard file.
 - Only change hook names, service IDs, configuration keys, and database structures when there is a clear migration strategy.
 - Database or configuration changes require an upgrade script `internautenb2boffer/upgrade/upgrade-X.Y.Z.php` matching the new module version.
-- The module is loaded locally into the PrestaShop environment from `WoWGetPrestaLocal`.
-- The PrestaShop core reference code is at `../WoWGetPrestaLocal/html` (relative to this repository). Use it as the primary reference for analysis, comparison, and compatibility checks.
 
 ### Translations
 
@@ -76,13 +73,8 @@ Every new or modified file must include a brief file header describing its purpo
 
 ## Local development environment
 
-- Docker Compose project: `../WoWGetPrestaLocal/docker-compose.yml`. Run `docker compose` commands from `../WoWGetPrestaLocal`.
-- Services / containers: `db` (`wow-presta-db`, MariaDB), `php` (`wow-presta-php`, PHP-FPM), `nginx` (`wow-presta-nginx`).
-- Front office: `http://localhost:8081`. The back office URL, DB credentials, and DB name are in `AGENTS.local.md` (not committed); read it when needed.
-- The `internautenb2boffer/` folder is mounted into the shop via Docker volume at `modules/internautenb2boffer`, so file changes are live without copying.
-- Clear the cache after template, hook, or config changes: `docker compose exec php sh -c 'rm -rf var/cache/prod var/cache/dev'`
-- Logs: `../WoWGetPrestaLocal/html/var/logs/`
-- DB table prefix: `ps_` (use `_DB_PREFIX_` in code, never a hardcoded prefix).
+- See `AGENTS.local.md` (not committed, if present) for the local environment; read it when needed.
+- Use `_DB_PREFIX_` in code, never a hardcoded table prefix.
 - Never write credentials or the back office folder name into committed files.
 
 ## Versioning and documentation
