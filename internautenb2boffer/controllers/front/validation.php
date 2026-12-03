@@ -1,5 +1,9 @@
 <?php
 
+// Creates the pending offer order from the current cart.
+// Copyright (c) 2026 die.internauten.ch GmbH
+// License: MIT
+
 class Internautenb2bofferValidationModuleFrontController extends ModuleFrontController
 {
     public $ssl = true;
@@ -27,6 +31,11 @@ class Internautenb2bofferValidationModuleFrontController extends ModuleFrontCont
 
         if (!$this->module->checkCurrency($cart)) {
             $this->debugLog('redirect currency_not_allowed currency=' . (int) $cart->id_currency);
+            Tools::redirect('index.php?controller=order');
+        }
+
+        if (!$this->module->isOfferAvailableForCart($cart)) {
+            $this->debugLog('redirect all_products_have_reseller_price cart=' . (int) $cart->id);
             Tools::redirect('index.php?controller=order');
         }
 
