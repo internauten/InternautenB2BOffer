@@ -19,6 +19,7 @@ Payment module that adds a "Get Offer" payment method. Customers place the order
 - Sends custom emails for "Offer accepted", "Offer rejected", and "Offer ordered" with full order details.
 - Lets customers order an accepted offer through the regular checkout (with free choice of carrier and payment method) from their order details page or order history, within a configurable number of days after acceptance. The offer prices are kept.
 - Cancels rejected offers automatically so their reserved stock is released.
+- Suppresses the "order changed" email (`ps_emailalerts`) when products of an offer are edited, except for offers in state "Offer ordered".
 - Back office settings for the email template source and debug logging.
 - Back office email preview: render any module email with the data of an existing order without sending it.
 
@@ -54,7 +55,7 @@ Clicking the button:
 2. Creates a new cart with the products, quantities, and addresses of the offer. For each product, a specific price bound to this cart pins the offer's unit price excl. tax (including prices changed in the back office). Order-level cart rules of the offer are added again if they are still valid.
 3. Sets the offer to "Canceled" (without email) to release its reserved stock, because the checkout stock check does not take the offer's own reservation into account.
 4. Redirects the customer to the regular checkout. Carrier, shipping costs, and payment method are chosen there; shipping costs are recalculated.
-5. When the order is placed, the offer is linked to the new order (table `internautenb2boffer_checkout`) and the customer receives the `offer_ordered` email in addition to the confirmation of the chosen payment method.
+5. When the order is placed, the offer is linked to the new order (table `internautenb2boffer_checkout`) and the customer receives the `offer_ordered` email instead of the order confirmation (`order_conf`). Attachments of the order confirmation, such as the invoice, are kept. The email links to the terms of service page (CMS page set in Shop Parameters -> Order Settings). Other emails of the payment method are not affected.
 
 If the customer leaves the checkout, the cancelled offer stays orderable while it is valid: clicking the button again reuses the same cart. The stock is no longer reserved in the meantime. Once ordered, the offer's order details page links to the new order.
 
@@ -118,10 +119,10 @@ The module registers the following hooks on installation:
 | `paymentReturn` | Shows the custom confirmation message on the order confirmation page. |
 | `displayOrderDetail` | Shows the "Place accepted offer now" button (or an expiry notice) on the customer's order details page for orders in "Offer accepted" state. |
 | `actionPresentOrder` | Adds `$order.internautenb2boffer` (order link or expiry label) to presented orders, used by the order history template. |
-| `actionEmailSendBefore` | Replaces the `order_conf` email with `offer_request` for orders placed with this module. |
+| `actionEmailSendBefore` | Replaces the `order_conf` email with `offer_request` for orders placed with this module, replaces it with `offer_ordered` for orders placed from an offer, and blocks `order_changed` for offers in state "Awaiting Get Offer", "Offer accepted", "Offer rejected", or "Canceled". |
 | `actionOrderStatusPostUpdate` | Sends the `offer_accepted` or `offer_rejected` email when the order status changes accordingly. |
 | `actionOrderHistoryAddAfter` | Sets a rejected offer to "Canceled" right after "Offer rejected" is saved, to release reserved stock. |
-| `actionValidateOrder` | Links an order placed from an offer checkout cart to the offer and sends the `offer_ordered` email. Added in version 3.0.0 by `upgrade/upgrade-3.0.0.php`. |
+| `actionValidateOrder` | Links an order placed from an offer checkout cart to the offer and sends the `offer_ordered` email if "Get Offer" was chosen again (otherwise `actionEmailSendBefore` does). Added in version 3.0.0 by `upgrade/upgrade-3.0.0.php`. |
 
 `displayOrderDetail` was added in version 1.0.7 and is registered for existing installations by `upgrade/upgrade-1.0.7.php`. `actionPresentOrder` and the offer validity setting were added in version 1.3.0 by `upgrade/upgrade-1.3.0.php`. `actionOrderHistoryAddAfter` and the "Offer ordered" state were added in version 2.0.0 by `upgrade/upgrade-2.0.0.php`, which also cancels offers that were already rejected.
 
@@ -195,7 +196,7 @@ This module ships the following email templates in the module folder:
 | `offer_request` | Order is placed with "Get Offer" (replaces `order_conf`) | Depends on "Use module email templates" |
 | `offer_accepted` | Order status changes to "Offer accepted" | Always the module path |
 | `offer_rejected` | Order status changes to "Offer rejected" | Always the module path |
-| `offer_ordered` | Customer completes the checkout for an accepted offer | Always the module path |
+| `offer_ordered` | Customer completes the checkout for an accepted offer (replaces `order_conf`) | Always the module path |
 
 The HTML templates are plain, hand-written table layouts with inline styles (no MJML output, no external images or fonts). All languages share the same structure, so a change in one template can be copied to the others by only translating the texts.
 
@@ -233,6 +234,7 @@ You can use the following placeholders in `offer_request`, `offer_accepted`, `of
 - `{carrier}`
 - `{total_paid}`
 - `{history_url}`
+- `{terms_url}`
 - `{total_products}`
 - `{total_discounts}`
 - `{total_wrapping}`

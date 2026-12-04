@@ -26,5 +26,8 @@ Indirizzo di fatturazione:
 Se hai domande, non esitare a contattarci. Puoi consultare il tuo ordine nella sezione «Cronologia e dettagli ordini» del tuo account cliente.
 {history_url}
 
+Si applicano le nostre condizioni generali di vendita.
+{terms_url}
+
 {shop_name} – {shop_url}
 Powered by die.internauten.ch

@@ -23,6 +23,7 @@ Payment module that adds a "Get Offer" payment method. Customers place the order
 - Sends custom emails for "Offer accepted" and "Offer rejected" with full order details.
 - Lets customers order an accepted offer through the regular checkout (with free choice of carrier and payment method), within a configurable number of days after acceptance. The offer prices are kept.
 - Cancels rejected offers automatically so their reserved stock is released.
+- Suppresses the "order changed" email (`ps_emailalerts`) when products of an offer are edited, except for offers in state "Offer ordered".
 - Back office settings for the email template source and debug logging.
 - Back office email preview: render any module email with the data of an existing order without sending it.
 - Can limit the payment method to carts with at least one product without a reseller price (setting "Reseller group", see the [module README](internautenb2boffer/README.md#reseller-group)).
@@ -124,4 +125,4 @@ Use a dry-run to preview the tag command without creating or pushing anything:
 
 This project is licensed under the MIT License. See details [`LICENSE`](LICENSE).
 
-Copyright (c) 2026 die.internauten.ch GmbH
+Copyright (c) 2026 die.internauten.ch GmbH
