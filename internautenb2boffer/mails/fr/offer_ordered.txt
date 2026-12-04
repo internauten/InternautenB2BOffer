@@ -26,5 +26,8 @@ Adresse de facturation :
 Si vous avez des questions, n'hésitez pas à nous contacter. Vous pouvez consulter votre commande dans la section « Historique et détails des commandes » de votre compte client.
 {history_url}
 
+Nos conditions générales de vente s'appliquent.
+{terms_url}
+
 {shop_name} – {shop_url}
 Propulsé par die.internauten.ch

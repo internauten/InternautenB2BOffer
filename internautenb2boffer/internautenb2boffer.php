@@ -31,7 +31,7 @@ class Internautenb2boffer extends PaymentModule
     {
         $this->name = 'internautenb2boffer';
         $this->tab = 'payments_gateways';
-        $this->version = '3.1.0';
+        $this->version = '3.1.2';
         $this->author = 'die.internauten.ch';
         $this->controllers = ['validation', 'reorder'];
         $this->is_eu_compatible = 1;
@@ -408,7 +408,11 @@ class Internautenb2boffer extends PaymentModule
         );
         $this->debugLog('hookActionValidateOrder offer=' . $offerId . ' new_order=' . (int) $newOrder->id);
 
-        $this->sendOfferMail($newOrder, 'offer_ordered', $this->l('Offer ordered'));
+        // Otherwise offer_ordered replaces order_conf in hookActionEmailSendBefore, which keeps its attachments.
+        // With this module as payment method, order_conf already becomes offer_request, so send it separately.
+        if ($newOrder->module === $this->name) {
+            $this->sendOfferMail($newOrder, 'offer_ordered', $this->l('Offer ordered'));
+        }
     }
 
     private function getCheckoutLink(int $offerOrderId): ?array
@@ -575,6 +579,18 @@ class Internautenb2boffer extends PaymentModule
         $template = isset($params['template']) ? (string) $params['template'] : '';
         $this->debugLog('hookActionEmailSendBefore:start template=' . $template);
 
+        // ps_emailalerts sends order_changed when products of an order are edited.
+        if ($template === 'order_changed') {
+            if (!$this->isOpenOrClosedOffer((int) ($params['templateVars']['{id_order}'] ?? 0))) {
+                return true;
+            }
+
+            // Later modules of this hook still run: without a recipient, mail transport modules cannot send either.
+            $params['to'] = '';
+
+            return false;
+        }
+
         if (empty($params['template']) || $params['template'] !== 'order_conf') {
             return true;
         }
@@ -589,7 +605,15 @@ class Internautenb2boffer extends PaymentModule
         }
 
         $order = new Order($orderId);
-        if (!Validate::isLoadedObject($order) || $order->module !== $this->name) {
+        if (!Validate::isLoadedObject($order)) {
+            return true;
+        }
+
+        if ($order->module !== $this->name) {
+            if ($this->isOrderedFromOffer($orderId)) {
+                $this->switchToOfferOrderedMail($params, $order);
+            }
+
             return true;
         }
 
@@ -615,6 +639,45 @@ class Internautenb2boffer extends PaymentModule
         $this->debugLog('hookActionEmailSendBefore:template_switched order=' . (int) $orderId . ' new_template=offer_request path=' . ($params['templatePath'] ?? 'default'));
 
         return true;
+    }
+
+    private function isOrderedFromOffer(int $orderId): bool
+    {
+        return (bool) Db::getInstance()->getValue(
+            'SELECT 1 FROM `' . _DB_PREFIX_ . self::CHECKOUT_TABLE . '` WHERE `id_order_new` = ' . $orderId
+        );
+    }
+
+    // Only template, subject, path and variables change, so attachments such as the invoice are kept.
+    private function switchToOfferOrderedMail(array $params, Order $order): void
+    {
+        $params['template'] = 'offer_ordered';
+        $params['subject'] = $this->l('Offer ordered');
+        $params['templatePath'] = _PS_MODULE_DIR_ . $this->name . '/mails/';
+        $params['templateVars'] = array_merge(
+            (array) ($params['templateVars'] ?? []),
+            $this->getOrderEmailTemplateVars($order, new OrderState((int) $order->current_state))
+        );
+        $this->debugLog('switchToOfferOrderedMail order=' . (int) $order->id);
+    }
+
+    // True for offers that are requested, accepted, rejected or cancelled, but not for ordered ones.
+    private function isOpenOrClosedOffer(int $orderId): bool
+    {
+        $order = new Order($orderId);
+        if (!Validate::isLoadedObject($order) || $order->module !== $this->name) {
+            return false;
+        }
+
+        $offerStateIds = array_filter([
+            (int) Configuration::get('INTERNAUTENB2BOFFER_OS_GETOFFER'),
+            (int) Configuration::get('INTERNAUTENB2BOFFER_OS_OFFER_ACCEPTED'),
+            (int) Configuration::get('INTERNAUTENB2BOFFER_OS_OFFER_REJECTED'),
+            // Rejected offers and offers in checkout are cancelled by this module.
+            (int) Configuration::get('PS_OS_CANCELED'),
+        ]);
+
+        return in_array((int) $order->current_state, $offerStateIds, true);
     }
 
     public function hookActionOrderStatusPostUpdate($params)
@@ -1258,6 +1321,7 @@ class Internautenb2boffer extends PaymentModule
             '{order_name}' => $order->getUniqReference(),
             '{date}' => Tools::displayDate($order->date_add, $languageId, true),
             '{history_url}' => $historyUrl,
+            '{terms_url}' => $this->getTermsUrl($order, $languageId),
             '{payment}' => $order->payment,
             '{carrier}' => Validate::isLoadedObject($carrier) ? $carrier->name : '',
             '{delivery_block_html}' => $deliveryBlockHtml,
@@ -1292,6 +1356,18 @@ class Internautenb2boffer extends PaymentModule
 
 
         return $templateVars;
+    }
+
+    // CMS page selected as terms of service in the shop settings; the shop start page if none is set.
+    private function getTermsUrl(Order $order, int $languageId): string
+    {
+        $shopId = (int) $order->id_shop;
+        $cmsId = (int) Configuration::get('PS_CONDITIONS_CMS_ID', null, null, $shopId);
+        if ($cmsId <= 0) {
+            return $this->context->link->getPageLink('index', true, $languageId, null, false, $shopId);
+        }
+
+        return $this->context->link->getCMSLink($cmsId, null, true, $languageId, $shopId);
     }
 
     // Line items and subtotals excl. tax; {total_tax_paid} and {total_paid} (incl. tax) complete the sum.

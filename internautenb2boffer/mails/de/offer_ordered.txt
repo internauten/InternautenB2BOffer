@@ -26,5 +26,8 @@ Rechnungsadresse:
 Bei Fragen können Sie uns gerne kontaktieren. Sie können Ihre Bestellung im Abschnitt „Verlauf und Details Ihrer Bestellungen“ Ihres Kundenkontos einsehen.
 {history_url}
 
+Es gelten unsere Allgemeinen Geschäftsbedingungen (AGB).
+{terms_url}
+
 {shop_name} – {shop_url}
 Powered by die.internauten.ch

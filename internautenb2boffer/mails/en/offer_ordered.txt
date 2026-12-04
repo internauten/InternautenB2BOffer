@@ -26,5 +26,8 @@ Billing address:
 If you have any questions, please contact us. You can review your order in the "Order history and details" section of your customer account.
 {history_url}
 
+Our General Terms and Conditions apply.
+{terms_url}
+
 {shop_name} – {shop_url}
 Powered by die.internauten.ch
