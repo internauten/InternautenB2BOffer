@@ -18,6 +18,7 @@ Payment module that adds a "Get Offer" payment method. Customers place the order
 - Adds a checkout payment method: Get Offer.
 - Creates a pending order in "Awaiting Get Offer" state.
 - Adds two extra order states for your workflow: "Offer accepted" and "Offer rejected".
+- Labels the checkout order button "Request offer" while Get Offer is selected.
 - Custom order confirmation message for this payment method.
 - Replaces the standard order confirmation email with an "Offer request" email.
 - Sends custom emails for "Offer accepted" and "Offer rejected" with full order details.

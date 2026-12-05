@@ -14,6 +14,7 @@ Payment module that adds a "Get Offer" payment method. Customers place the order
 - Creates a pending order in "Awaiting Get Offer" state.
 - Can limit the payment method to carts with at least one product without a reseller price (see [Reseller group](#reseller-group)).
 - Adds extra order states for your workflow: "Offer accepted" and "Offer rejected" (plus "Offer ordered", only used by orders placed with version 2.0.x).
+- Labels the checkout order button "Request offer" while Get Offer is selected.
 - Custom order confirmation message for this payment method.
 - Replaces the standard order confirmation email (`order_conf`) with an "Offer request" email for orders placed with this payment method.
 - Sends custom emails for "Offer accepted", "Offer rejected", and "Offer ordered" with full order details.
@@ -116,6 +117,7 @@ The module registers the following hooks on installation:
 | Hook | Purpose |
 |---|---|
 | `paymentOptions` | Adds the "Get Offer" payment option at checkout (only for allowed currencies). |
+| `actionFrontControllerSetMedia` | Loads the script that changes the order button label in the checkout. Added in version 3.2.0 by `upgrade/upgrade-3.2.0.php`. |
 | `paymentReturn` | Shows the custom confirmation message on the order confirmation page. |
 | `displayOrderDetail` | Shows the "Place accepted offer now" button (or an expiry notice) on the customer's order details page for orders in "Offer accepted" state. |
 | `actionPresentOrder` | Adds `$order.internautenb2boffer` (order link or expiry label) to presented orders, used by the order history template. |

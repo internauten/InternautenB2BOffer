@@ -62,3 +62,4 @@ $_MODULE['<{internautenb2boffer}prestashop>order_detail_place_order_cb8fe83175be
 $_MODULE['<{internautenb2boffer}prestashop>internautenb2boffer_75cd357d6f2f15014303d95aa6d61e5a'] = 'Reseller group';
 $_MODULE['<{internautenb2boffer}prestashop>internautenb2boffer_3064d9c1f377f007c5aee0a7c2e08452'] = 'The offer payment method is only available if at least one product in the cart has no specific price for this group.';
 $_MODULE['<{internautenb2boffer}prestashop>internautenb2boffer_68c49c5fdbb6675bb28e66ee0117dac7'] = 'None (offer always available)';
+$_MODULE['<{internautenb2boffer}prestashop>internautenb2boffer_8f860e5685a6a08652a9a6d81ef54ecb'] = 'Request offer';

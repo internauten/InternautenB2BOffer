@@ -31,7 +31,7 @@ class Internautenb2boffer extends PaymentModule
     {
         $this->name = 'internautenb2boffer';
         $this->tab = 'payments_gateways';
-        $this->version = '3.1.2';
+        $this->version = '3.2.0';
         $this->author = 'die.internauten.ch';
         $this->controllers = ['validation', 'reorder'];
         $this->is_eu_compatible = 1;
@@ -58,6 +58,7 @@ class Internautenb2boffer extends PaymentModule
             && $this->registerHook('actionPresentOrder')
             && $this->registerHook('actionOrderHistoryAddAfter')
             && $this->registerHook('actionValidateOrder')
+            && $this->registerHook('actionFrontControllerSetMedia')
             && Configuration::updateValue(self::DEBUG_CONFIG_KEY, 0)
             && Configuration::updateValue(self::MODULE_MAIL_TPL_CONFIG_KEY, 1)
             && Configuration::updateValue(self::OFFER_VALIDITY_DAYS_CONFIG_KEY, self::OFFER_VALIDITY_DAYS_DEFAULT)
@@ -214,6 +215,22 @@ class Internautenb2boffer extends PaymentModule
         $none = [['id_group' => 0, 'name' => $this->l('None (offer always available)')]];
 
         return array_merge($none, Group::getGroups((int) $this->context->language->id));
+    }
+
+    // The order button belongs to the theme, so its label is switched by script.
+    public function hookActionFrontControllerSetMedia($params)
+    {
+        $controller = $this->context->controller;
+        if (!$this->active || !isset($controller->php_self) || $controller->php_self !== 'order') {
+            return;
+        }
+
+        Media::addJsDef(['internautenb2bofferOrderButton' => $this->l('Request offer')]);
+        $controller->registerJavascript(
+            'module-' . $this->name . '-checkout',
+            'modules/' . $this->name . '/views/js/checkout.js',
+            ['position' => 'bottom', 'priority' => 200]
+        );
     }
 
     public function hookPaymentReturn($params)
